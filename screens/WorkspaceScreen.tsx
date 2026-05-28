@@ -46,6 +46,7 @@ interface WorkspaceScreenProps {
   onDeleteClip: (id: string) => void;
   onGoToLibrary: () => void;
   onNewVideo: () => void;
+  initialParamsOpen?: boolean;
 }
 
 const ANALYSIS_STEPS_INITIAL = [
@@ -174,9 +175,10 @@ const WorkspaceScreen: React.FC<WorkspaceScreenProps> = ({
   phase, clips, params, videoName, videoDuration, isSaved,
   onClipsChange, onParamsChange, onReAnalyze,
   onSave, onDeleteClip, onGoToLibrary, onNewVideo,
+  initialParamsOpen = false,
 }) => {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('video');
-  const [paramsOpen, setParamsOpen] = useState(false);
+  const [paramsOpen, setParamsOpen] = useState(initialParamsOpen);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualInitialTime, setManualInitialTime] = useState<{ startM: number; startS: number } | undefined>();
   const [capCutOpen, setCapCutOpen] = useState(false);

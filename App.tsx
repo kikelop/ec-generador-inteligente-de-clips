@@ -23,19 +23,48 @@ const DEFAULT_PARAMS: AnalysisParams = {
   avgDuration: null, keywords: '',
 };
 
+// ── Capture bootstrap ─────────────────────────────────────────────────────────
+// `?screen=` query param boots the SPA straight into a given screen/state so each
+// view has its own capturable URL (for Figma capture / screenshots). No effect on
+// normal use — defaults to the Library.
+//   ?screen=library          → Library home
+//   ?screen=upload           → Library + "Nuevo análisis" dialog open
+//   ?screen=workspace        → Workspace, analysis ready (clips loaded)
+//   ?screen=workspace-drawer → Workspace ready + params drawer open
+const CAPTURE_FILE: FileData = { name: 'podcast_ep_42.mp4', size: 0, duration: '45:12' };
+
+function readBootstrap() {
+  const screen = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('screen')
+    : null;
+  const readyClips = MOCK_ANALYSIS_CLIPS.map(c => ({ ...c, selected: false }));
+  switch (screen) {
+    case 'upload':
+      return { screen: Screen.LIBRARY, uploadOpen: true, clips: [] as Clip[], phase: 'analyzing' as WorkspacePhase, file: null as FileData | null, paramsOpen: false };
+    case 'workspace':
+      return { screen: Screen.WORKSPACE, uploadOpen: false, clips: readyClips, phase: 'ready' as WorkspacePhase, file: CAPTURE_FILE as FileData | null, paramsOpen: false };
+    case 'workspace-drawer':
+      return { screen: Screen.WORKSPACE, uploadOpen: false, clips: readyClips, phase: 'ready' as WorkspacePhase, file: CAPTURE_FILE as FileData | null, paramsOpen: true };
+    case 'library':
+    default:
+      return { screen: Screen.LIBRARY, uploadOpen: false, clips: [] as Clip[], phase: 'analyzing' as WorkspacePhase, file: null as FileData | null, paramsOpen: false };
+  }
+}
+
 const App: React.FC = () => {
-  const [screen, setScreen] = useState<Screen>(Screen.LIBRARY);
-  const [phase, setPhase] = useState<WorkspacePhase>('analyzing');
-  const [selectedFile, setSelectedFile] = useState<FileData | null>(null);
+  const boot = readBootstrap();
+  const [screen, setScreen] = useState<Screen>(boot.screen);
+  const [phase, setPhase] = useState<WorkspacePhase>(boot.phase);
+  const [selectedFile, setSelectedFile] = useState<FileData | null>(boot.file);
   const [params, setParams] = useState<AnalysisParams>(DEFAULT_PARAMS);
-  const [clips, setClips] = useState<Clip[]>([]);
+  const [clips, setClips] = useState<Clip[]>(boot.clips);
   const [generatedClips, setGeneratedClips] = useState<Clip[]>(MOCK_LIBRARY_CLIPS);
   const [folders, setFolders] = useState<LibraryFolder[]>([]);
   const [isSaved, setIsSaved] = useState(false);
   const [initialProject, setInitialProject] = useState<string | null>(null);
 
   // Upload dialog state
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(boot.uploadOpen);
 
   // Leave-workspace confirmation
   const [leaveTarget, setLeaveTarget] = useState<Screen | null>(null);
@@ -314,6 +343,7 @@ const App: React.FC = () => {
             onDeleteClip={handleDeleteWorkspaceClip}
             onGoToLibrary={handleGoToLibrary}
             onNewVideo={handleNewVideo}
+            initialParamsOpen={boot.paramsOpen}
           />
         )}
 

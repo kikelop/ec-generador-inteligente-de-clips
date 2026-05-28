@@ -56,6 +56,16 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import ProjectTimeline from '../components/ProjectTimeline';
 import { Clip, AnalysisParams, LibraryFolder, SocialFocus } from '../types';
 import { parseDuration, generateEDL } from '../utils';
+import { ACCENT, ACCENT_HOVER } from '../theme';
+
+// Orange accent reserved for the single primary action ("Nuevo análisis").
+const accentActionSx = {
+  bgcolor: ACCENT,
+  '&:hover': {
+    bgcolor: ACCENT_HOVER,
+    boxShadow: '0 8px 24px rgba(255,73,33,0.30)',
+  },
+} as const;
 import { MOCK_TRANSCRIPT } from '../mockData';
 
 interface LibraryScreenProps {
@@ -353,7 +363,7 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
         <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
           Aún no has generado ningún clip. Los que generes aparecerán aquí organizados por video.
         </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={onNewAnalysis} size="large">
+        <Button variant="contained" startIcon={<AddIcon />} onClick={onNewAnalysis} size="large" sx={accentActionSx}>
           Empezar ahora
         </Button>
       </Box>
@@ -957,7 +967,7 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
           <Button variant="outlined" startIcon={<CreateNewFolderIcon />} onClick={() => setCreateFolderOpen(true)}>
             Nueva carpeta
           </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={onNewAnalysis}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={onNewAnalysis} sx={accentActionSx}>
             Nuevo análisis
           </Button>
         </Stack>
