@@ -11,6 +11,7 @@ import AddIcon from '@mui/icons-material/Add';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import WorkspaceScreen from './screens/WorkspaceScreen';
 import LibraryScreen from './screens/LibraryScreen';
+import ProductionTool from './production/ProductionTool';
 import ConfirmDialog from './components/ConfirmDialog';
 import UploadDialog from './components/UploadDialog';
 import { Screen, WorkspacePhase, Clip, AnalysisParams, FileData, LibraryFolder, PLATFORM_PRESETS, SocialFocus } from './types';
@@ -52,6 +53,15 @@ function readBootstrap() {
 }
 
 const App: React.FC = () => {
+  // Production-screens capture mode: ?screen=prod-* renders the faithful
+  // rebuild of the live tool, bypassing the prototype chrome entirely.
+  const prodScreen = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('screen')
+    : null;
+  if (prodScreen && prodScreen.startsWith('prod-')) {
+    return <ProductionTool screen={prodScreen} />;
+  }
+
   const boot = readBootstrap();
   const [screen, setScreen] = useState<Screen>(boot.screen);
   const [phase, setPhase] = useState<WorkspacePhase>(boot.phase);

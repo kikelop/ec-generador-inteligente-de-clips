@@ -6,8 +6,12 @@ import App from './App';
 import { theme } from './theme';
 
 // Lazy-load agentation so its module-level CSS side effects
-// only execute in dev mode and don't block initial render
-const AgentationDev = process.env.NODE_ENV !== 'production'
+// only execute in dev mode and don't block initial render.
+// Skip it entirely in production-capture mode (?screen=prod-*) so its
+// floating widget doesn't pollute the Figma capture.
+const isProdCapture = typeof window !== 'undefined'
+  && (new URLSearchParams(window.location.search).get('screen') || '').startsWith('prod-');
+const AgentationDev = (process.env.NODE_ENV !== 'production' && !isProdCapture)
   ? lazy(() => import('agentation').then(m => ({ default: m.Agentation })))
   : null;
 
