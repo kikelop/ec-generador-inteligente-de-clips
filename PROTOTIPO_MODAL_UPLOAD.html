@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuevo vídeo — propuesta modal upload</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #ECECEC;
+    color: #000;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    font-size: 14px;
+  }
+
+  /* ── Modal ─────────────────────────────── */
+  .modal {
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.18);
+    width: 100%;
+    max-width: 1040px;
+    padding: 40px 44px 36px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .modal-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+  }
+  .btn-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    color: #555;
+    font-size: 20px;
+    transition: background 0.15s;
+  }
+  .btn-close:hover { background: #F2F2F2; }
+
+  .modal-body {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 36px;
+    min-height: 460px;
+  }
+
+  /* ── Left: dropzone ────────────────────── */
+  .col-left { display: flex; flex-direction: column; gap: 12px; }
+
+  .filecard {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #D9D9D9;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: #FAFAFA;
+    animation: fadeIn 0.25s ease;
+  }
+  .filecard.visible { display: flex; }
+  .filecard-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: #000;
+    color: #fff;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .filecard-name { font-weight: 600; font-size: 13px; }
+  .filecard-meta { font-size: 11.5px; color: #888; margin-top: 2px; }
+  .filecard-remove {
+    margin-left: auto;
+    background: none; border: none; cursor: pointer;
+    color: #999; font-size: 16px;
+    width: 30px; height: 30px; border-radius: 50%;
+    transition: all 0.15s;
+  }
+  .filecard-remove:hover { background: #FBEAEA; color: #C0392B; }
+
+  .dropzone {
+    flex: 1;
+    border-radius: 18px;
+    background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='18' ry='18' stroke='rgba(0,0,0,0.28)' stroke-width='1.5' stroke-dasharray='8, 6' stroke-linecap='round'/%3e%3c/svg%3e");
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    padding: 32px 24px;
+    transition: background 0.15s;
+  }
+  .dropzone:hover { background-color: #FAFAFA; }
+  .dropzone.compact { flex: 0 0 auto; padding: 16px; }
+  .dropzone-icon { font-size: 36px; margin-bottom: 14px; }
+  .dropzone-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .dropzone-hint { font-size: 13px; color: #888; margin-bottom: 20px; }
+  .formats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 320px; }
+  .format-chip {
+    border: 1px solid #DCDCDC;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #444;
+    background: #fff;
+  }
+  .dropzone.compact .dropzone-icon { font-size: 20px; margin-bottom: 4px; }
+  .dropzone.compact .dropzone-title { display: none; }
+  .dropzone.compact .dropzone-hint { margin-bottom: 0; font-size: 12px; }
+  .dropzone.compact .formats { display: none; }
+
+  /* ── Right: config ─────────────────────── */
+  .col-right { display: flex; flex-direction: column; }
+
+  .label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 10px;
+  }
+
+  /* Mode selector — primary decision */
+  .modes {
+    display: flex;
+    background: #fff;
+    border: 1px solid #DCDCDC;
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .mode {
+    flex: 1;
+    border: none;
+    background: none;
+    border-radius: 999px;
+    padding: 11px 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .mode.active { background: #000; color: #fff; }
+  .mode:not(.active):hover { background: #F2F2F2; }
+
+  /* Section head: label left + explanation right */
+  .field-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .field-head .label { margin-bottom: 0; flex-shrink: 0; }
+  .head-hint {
+    font-size: 12px;
+    color: #999;
+    text-align: right;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  /* Form sections — hairline divider + breathing room */
+  .field {
+    border-top: 0.5px solid rgba(0,0,0,0.12);
+    padding-top: 26px;
+    margin-bottom: 28px;
+  }
+  #speakersField { border-top: none; padding-top: 0; }
+
+  .speakers-row { display: flex; align-items: center; gap: 16px; }
+
+  /* Switch */
+  .switch-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch-label { font-size: 13.5px; font-weight: 600; color: #000; }
+  .switch {
+    position: relative;
+    width: 46px; height: 28px;
+    border-radius: 999px;
+    background: #E8E8E8;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    transition: transform 0.2s;
+  }
+  .switch.on { background: #000; }
+  .switch.on::after { transform: translateX(18px); }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #DCDCDC;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: opacity 0.2s;
+  }
+  .stepper.dimmed { opacity: 0.35; pointer-events: none; }
+  .stepper button {
+    border: none; background: #fff;
+    width: 36px; height: 36px;
+    font-size: 16px; color: #333;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .stepper button:hover:not(:disabled) { background: #F5F5F5; }
+  .stepper button:disabled { color: #CCC; cursor: default; }
+  .stepper .value {
+    min-width: 40px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+    border-left: 1px solid #DCDCDC;
+    border-right: 1px solid #DCDCDC;
+    align-self: stretch;
+    display: grid; place-items: center;
+  }
+
+  /* Custom-only block */
+  .custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+  .btn-reset {
+    background: none; border: none;
+    font-family: inherit;
+    font-size: 12px; font-weight: 600;
+    color: #888;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .btn-reset:hover { background: #F2F2F2; color: #000; }
+
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .slider-value { font-size: 13px; font-weight: 700; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #000 0%, #000 var(--fill, 33%), #E4E4E4 var(--fill, 33%), #E4E4E4 100%);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #000;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+
+  textarea {
+    width: 100%;
+    border: 1px solid #DCDCDC;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: #000;
+    resize: none;
+    min-height: 84px;
+    transition: border-color 0.15s;
+  }
+  textarea::placeholder { color: #AAA; }
+  textarea:focus { outline: none; border-color: #000; }
+
+  /* Solo subir — empty state */
+  .upload-only-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #FAFAFA;
+    border-radius: 18px;
+    padding: 40px 48px;
+  }
+  .upload-only-state .icon { font-size: 30px; margin-bottom: 14px; }
+  .upload-only-state h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .upload-only-state p { font-size: 13px; color: #888; line-height: 1.6; max-width: 340px; }
+
+  /* Sections show/hide */
+  .section { animation: fadeIn 0.25s ease; }
+  .hidden { display: none !important; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ── Footer ────────────────────────────── */
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .footer-hint {
+    margin-right: auto;
+    font-size: 12.5px;
+    color: #999;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 12px;
+    padding: 15px 28px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary {
+    background: #fff;
+    border: 1px solid #CFCFCF;
+    color: #000;
+  }
+  .btn-secondary:hover { background: #F5F5F5; }
+  .btn-primary {
+    background: #000;
+    border: 1px solid #000;
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: #222; }
+  .btn-primary:disabled {
+    background: #EDEDED;
+    border-color: #EDEDED;
+    color: #AAA;
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+
+<div class="modal">
+  <div class="modal-header">
+    <div class="modal-title" id="modalTitle">Nuevo vídeo</div>
+    <button class="btn-close" aria-label="Cerrar">✕</button>
+  </div>
+
+  <div class="modal-body">
+    <!-- Left: file -->
+    <div class="col-left">
+      <div class="filecard" id="fileCard">
+        <div class="filecard-icon">▶</div>
+        <div>
+          <div class="filecard-name">entrevista_CEO_2026.mp4</div>
+          <div class="filecard-meta">412 MB · 38:24</div>
+        </div>
+        <button class="filecard-remove" id="fileRemove" aria-label="Quitar archivo">✕</button>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">☁️</div>
+        <div class="dropzone-title">Sube tu archivo</div>
+        <div class="dropzone-hint" id="dropzoneHint">Arrastra aquí o haz clic para seleccionar</div>
+        <div class="formats">
+          <span class="format-chip">.MP4</span><span class="format-chip">.MOV</span><span class="format-chip">.AVI</span><span class="format-chip">.MKV</span><span class="format-chip">.WEBM</span>
+          <span class="format-chip">.MP3</span><span class="format-chip">.WAV</span><span class="format-chip">.M4A</span><span class="format-chip">.AAC</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: config -->
+    <div class="col-right">
+      <!-- 1. MODE — primary decision -->
+      <div class="field-head">
+        <div class="label">Modo</div>
+        <div class="head-hint" id="modeDesc">La IA analiza el vídeo y elige los mejores momentos.</div>
+      </div>
+      <div class="modes" style="margin-bottom: 28px;">
+        <button class="mode active" data-mode="auto">Automático</button>
+        <button class="mode" data-mode="custom">Personalizado</button>
+        <button class="mode" data-mode="upload-only">Solo subir</button>
+      </div>
+
+      <!-- 2. SPEAKERS — analysis param (hidden in upload-only) -->
+      <div class="field section" id="speakersField">
+        <div class="field-head">
+          <div class="label">Personas que hablan</div>
+          <div class="head-hint" id="speakersHint">La IA detectará cuántas voces hay en el vídeo.</div>
+        </div>
+        <div class="speakers-row" style="justify-content: space-between;">
+          <div class="switch-group" id="speakersSwitchGroup">
+            <span class="switch-label">Detección automática</span>
+            <div class="switch on" id="speakersSwitch"></div>
+          </div>
+          <div class="stepper dimmed" id="speakersStepper">
+            <button id="spkMinus">−</button>
+            <div class="value" id="spkValue">2</div>
+            <button id="spkPlus">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CUSTOM-ONLY params -->
+      <div class="section hidden" id="customBlock">
+        <div class="field">
+          <div class="custom-header">
+            <div class="label" style="margin-bottom:0">Clips objetivo</div>
+            <button class="btn-reset" id="btnReset">Restablecer</button>
+          </div>
+          <div class="speakers-row" style="margin-top:10px">
+            <div class="stepper visible">
+              <button id="clipMinus">−</button>
+              <div class="value" id="clipValue">5</div>
+              <button id="clipPlus">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="slider-head">
+            <div class="label" style="margin-bottom:0">Duración objetivo por clip</div>
+            <div class="slider-value" id="durValue">45s</div>
+          </div>
+          <input type="range" id="durSlider" min="15" max="180" step="5" value="45">
+        </div>
+
+        <div class="field">
+          <div class="label">Instrucciones extra</div>
+          <textarea placeholder="Ej.: céntrate en las declaraciones sobre economía y evita la ronda de preguntas"></textarea>
+        </div>
+      </div>
+
+      <!-- 4. UPLOAD-ONLY empty state -->
+      <div class="upload-only-state section hidden" id="uploadOnlyState">
+        <div class="icon">✂️</div>
+        <h3>Sin análisis de IA</h3>
+        <p>El vídeo se añadirá a tu biblioteca tal cual. Podrás crear y recortar los clips manualmente desde el editor.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <div class="footer-hint" id="footerHint">Sube un archivo para continuar</div>
+    <button class="btn btn-secondary">Cancelar</button>
+    <button class="btn btn-primary" id="btnPrimary" disabled>Empezar análisis</button>
+  </div>
+</div>
+
+<script>
+  const state = { mode: 'auto', speakers: 'auto', spkCount: 2, clips: 5, dur: 45, hasFile: false };
+
+  const MODE_DESC = {
+    'auto': 'La IA analiza el vídeo y elige los mejores momentos.',
+    'custom': 'Define cuántos clips quieres, su duración y dale instrucciones a la IA.',
+    'upload-only': 'Sube el vídeo a la biblioteca sin análisis. Crearás los clips manualmente.',
+  };
+  const MODE_CTA = { 'auto': 'Empezar análisis', 'custom': 'Empezar análisis', 'upload-only': 'Subir vídeo' };
+
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    // Mode tabs + description
+    document.querySelectorAll('.mode').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+    $('modeDesc').textContent = MODE_DESC[state.mode];
+
+    // Sections
+    $('speakersField').classList.toggle('hidden', state.mode === 'upload-only');
+    $('customBlock').classList.toggle('hidden', state.mode !== 'custom');
+    $('uploadOnlyState').classList.toggle('hidden', state.mode !== 'upload-only');
+
+    // Speakers
+    $('speakersSwitch').classList.toggle('on', state.speakers === 'auto');
+    $('speakersStepper').classList.toggle('dimmed', state.speakers === 'auto');
+    $('speakersHint').textContent = state.speakers === 'auto'
+      ? 'La IA detectará cuántas voces hay en el vídeo.'
+      : 'Fijar el número mejora la separación de voces.';
+    $('spkValue').textContent = state.spkCount;
+    $('spkMinus').disabled = state.spkCount <= 1;
+    $('spkPlus').disabled = state.spkCount >= 10;
+
+    // Custom params
+    $('clipValue').textContent = state.clips;
+    $('clipMinus').disabled = state.clips <= 1;
+    $('clipPlus').disabled = state.clips >= 15;
+    $('durValue').textContent = state.dur + 's';
+    const fill = ((state.dur - 15) / (180 - 15)) * 100;
+    $('durSlider').value = state.dur;
+    $('durSlider').style.setProperty('--fill', fill + '%');
+
+    // File + CTA
+    $('fileCard').classList.toggle('visible', state.hasFile);
+    $('dropzone').classList.toggle('compact', state.hasFile);
+    $('dropzoneHint').textContent = state.hasFile ? 'Añadir otro archivo' : 'Arrastra aquí o haz clic para seleccionar';
+    $('btnPrimary').textContent = MODE_CTA[state.mode];
+    $('btnPrimary').disabled = !state.hasFile;
+    $('footerHint').style.visibility = state.hasFile ? 'hidden' : 'visible';
+  }
+
+  // Events
+  document.querySelectorAll('.mode').forEach(b =>
+    b.addEventListener('click', () => { state.mode = b.dataset.mode; render(); }));
+
+  $('speakersSwitchGroup').onclick = () => {
+    state.speakers = state.speakers === 'auto' ? 'fixed' : 'auto';
+    render();
+  };
+
+  $('spkMinus').onclick = () => { state.spkCount = Math.max(1, state.spkCount - 1); render(); };
+  $('spkPlus').onclick = () => { state.spkCount = Math.min(10, state.spkCount + 1); render(); };
+  $('clipMinus').onclick = () => { state.clips = Math.max(1, state.clips - 1); render(); };
+  $('clipPlus').onclick = () => { state.clips = Math.min(15, state.clips + 1); render(); };
+  $('durSlider').oninput = e => { state.dur = parseInt(e.target.value); render(); };
+  $('btnReset').onclick = () => { state.clips = 5; state.dur = 45; document.querySelector('textarea').value = ''; render(); };
+
+  $('dropzone').onclick = () => { state.hasFile = true; render(); };
+  $('fileRemove').onclick = () => { state.hasFile = false; render(); };
+
+  render();
+</script>
+
+</body>
+</html>

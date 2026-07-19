@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mejoras de producto — AI Clip Master V2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: white;
+    color: #37352f;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #37352f;
+    margin-bottom: 4px;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    color: #9b9a97;
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  .context {
+    color: #37352f;
+    margin-bottom: 40px;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #37352f;
+    margin: 48px 0 8px;
+    letter-spacing: -0.3px;
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #37352f;
+    margin: 32px 0 6px;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid #e8e7e4;
+    margin: 40px 0;
+  }
+
+  p { margin: 6px 0; }
+
+  /* Notion-style callout labels */
+  .label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  .label-done { background: #dbeddb; color: #2b593f; }
+  .label-new { background: #e8deee; color: #6940a5; }
+
+  /* Implemented features — simple list with checkmarks */
+  .impl-section {
+    margin-bottom: 12px;
+  }
+  .impl-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #37352f;
+    margin: 20px 0 4px;
+  }
+  .impl-list {
+    list-style: none;
+    padding: 0;
+  }
+  .impl-list li {
+    padding: 2px 0 2px 22px;
+    position: relative;
+    color: #6b6b6b;
+    font-size: 14px;
+  }
+  .impl-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: #2eaa4f;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  /* Proposed features — numbered cards */
+  .prop-block {
+    background: #f7f6f3;
+    border-radius: 8px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .prop-num {
+    font-size: 12px;
+    font-weight: 700;
+    color: #9b9a97;
+    margin-bottom: 4px;
+  }
+  .prop-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #37352f;
+    margin-bottom: 8px;
+  }
+  .prop-why {
+    color: #6b6b6b;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #9b9a97;
+    margin: 16px 0 6px;
+  }
+  .prop-list {
+    list-style: none;
+    padding: 0;
+  }
+  .prop-list li {
+    padding: 3px 0 3px 18px;
+    position: relative;
+    color: #37352f;
+    font-size: 14px;
+  }
+  .prop-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: #9b9a97;
+  }
+
+  /* Code block */
+  .code {
+    background: #f7f6f3;
+    border: 1px solid #e8e7e4;
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: 'SFMono-Regular', 'Fira Code', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #555;
+    margin: 10px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* Files table */
+  .files {
+    width: 100%;
+    margin: 8px 0;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .files th {
+    text-align: left;
+    font-weight: 600;
+    color: #9b9a97;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e8e7e4;
+  }
+  .files td {
+    padding: 5px 10px;
+    border-bottom: 1px solid #f0efec;
+    color: #37352f;
+  }
+  .files td:first-child {
+    font-family: 'SFMono-Regular', monospace;
+    font-size: 12px;
+    color: #6940a5;
+  }
+
+  .effort {
+    font-size: 13px;
+    color: #9b9a97;
+    margin-top: 12px;
+    font-weight: 500;
+  }
+
+  /* Roadmap */
+  .roadmap {
+    display: flex;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .roadmap-step {
+    flex: 1;
+    background: #f7f6f3;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .roadmap-step .num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #37352f;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+  }
+  .roadmap-step h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #37352f;
+    margin-bottom: 2px;
+  }
+  .roadmap-step p {
+    font-size: 11px;
+    color: #9b9a97;
+  }
+  .arrow {
+    display: flex;
+    align-items: center;
+    color: #d3d1cb;
+    font-size: 16px;
+  }
+</style>
+
+</head>
+<body>
+
+<h1>Mejoras de producto — AI Clip Master V2</h1>
+<p class="subtitle">El Confidencial · Equipo de video</p>
+
+<p class="context">El producto permite subir un video/audio, analizar con IA para detectar clips virales y revisar los momentos sugeridos con sus timecodes, copy y score. El usuario principal es el equipo de video, que decide que clips cortar y luego lleva esos momentos a su herramienta de edicion (Premiere, DaVinci, etc.).</p>
+
+<hr>
+
+<!-- ═══ IMPLEMENTADAS ═══ -->
+
+<h2>Mejoras ya implementadas</h2>
+
+<div class="impl-section">
+  <div class="impl-title">MUI Design System</div>
+  <ul class="impl-list">
+    <li>Migracion completa de Tailwind CDN a MUI sx prop</li>
+    <li>Theme unificado con tokens dark/light</li>
+  </ul>
+</div>
+
+<div class="impl-section">
+  <div class="impl-title">Copy para publicar</div>
+  <ul class="impl-list">
+    <li>Caption, hashtags y CTA sugeridos por clip</li>
+    <li>Seccion desplegable con botones de copiar</li>
+    <li>Copiar todo de un click</li>
+  </ul>
+</div>
+
+<div class="impl-section">
+  <div class="impl-title">Editor de clip con video + transcripcion</div>
+  <ul class="impl-list">
+    <li>Layout video + transcripcion a dos columnas</li>
+    <li>Timeline estilo CapCut con handles arrastrables</li>
+    <li>Busqueda en transcript con highlight</li>
+    <li>Click en palabras para ajustar puntos de corte</li>
+  </ul>
+</div>
+
+<div class="impl-section">
+  <div class="impl-title">Creador de clip manual</div>
+  <ul class="impl-list">
+    <li>Editor fullscreen para crear clips desde cero</li>
+    <li>Seleccion de rango via transcript o timeline</li>
+  </ul>
+</div>
+
+<div class="impl-section">
+  <div class="impl-title">Slider de duracion unificado</div>
+  <ul class="impl-list">
+    <li>Control de rango min-max en un solo slider</li>
+    <li>Duracion media auto desde presets de plataforma</li>
+  </ul>
+</div>
+
+<div class="impl-section">
+  <div class="impl-title">Biblioteca con carpetas</div>
+  <ul class="impl-list">
+    <li>Proyectos agrupados por video fuente</li>
+    <li>Carpetas, renombrado inline</li>
+    <li>Filtros por fecha, busqueda, categoria</li>
+  </ul>
+</div>
+
+<hr>
+
+<!-- ═══ PROPUESTAS ═══ -->
+
+<h2>4 mejoras propuestas · Siguiente iteracion</h2>
+
+<!-- 1. EDL -->
+<div class="prop-block">
+  <div class="prop-num">01</div>
+  <div class="prop-title">Exportar EDL para Premiere / DaVinci</div>
+  <p class="prop-why">El equipo decide los clips aqui pero el montaje lo hace en Premiere o DaVinci. Un archivo EDL (Edit Decision List) es el formato estandar que todos los editores saben importar: los clips aparecen como marcadores en el timeline con titulo y timecodes.</p>
+
+  <div class="section-label">Que hacer</div>
+  <ul class="prop-list">
+    <li>Boton "Exportar EDL" en detalle de proyecto</li>
+    <li>Genera archivo .edl (CMX 3600) con timecodes y titulo por clip</li>
+    <li>Importable en Premiere (File → Import) y DaVinci (File → Import EDL)</li>
+  </ul>
+
+  <div class="section-label">Formato EDL</div>
+  <div class="code">TITLE: Masterclass_Finanzas_2025
+FCM: NON-DROP FRAME
+
+001  AX  V  C  00:02:15:00 00:03:45:00 00:02:15:00 00:03:45:00
+* FROM CLIP NAME: El secreto del exito en marketing digital
+* COMMENT: Score 9.4 | Educativo</div>
+
+  <div class="section-label">Archivos</div>
+  <table class="files">
+    <tr><th>Archivo</th><th>Cambio</th></tr>
+    <tr><td>utils.ts</td><td>Funcion generateEDL()</td></tr>
+    <tr><td>LibraryScreen.tsx</td><td>Boton export en detalle de proyecto</td></tr>
+  </table>
+  <div class="effort">Esfuerzo: ~2h</div>
+</div>
+
+<!-- 2. Duplicar -->
+<div class="prop-block">
+  <div class="prop-num">02</div>
+  <div class="prop-title">Duplicar clip y adaptar a otra plataforma</div>
+  <p class="prop-why">El equipo a menudo publica el mismo momento en varias plataformas con cortes distintos: 60s en LinkedIn → 30s en TikTok. Actualmente hay que crear un clip manual desde cero. Duplicar y adaptar ahorra mucho tiempo.</p>
+
+  <div class="section-label">Que hacer</div>
+  <ul class="prop-list">
+    <li>Boton "Duplicar para otra plataforma" con menu de seleccion</li>
+    <li>Copia el clip ajustando duracion recomendada de la plataforma destino</li>
+    <li>Se abre en el editor para ajustar el corte</li>
+    <li>Indicador visual de "familia de clips" (mismo origen)</li>
+  </ul>
+
+  <div class="section-label">Archivos</div>
+  <table class="files">
+    <tr><th>Archivo</th><th>Cambio</th></tr>
+    <tr><td>types.ts</td><td>Anadir duplicatedFrom?: string</td></tr>
+    <tr><td>LibraryScreen.tsx</td><td>Boton duplicar + menu plataforma</td></tr>
+    <tr><td>App.tsx</td><td>Handler para duplicar clip</td></tr>
+  </table>
+  <div class="effort">Esfuerzo: ~2.5h</div>
+</div>
+
+<!-- 3. Tags -->
+<div class="prop-block">
+  <div class="prop-num">03</div>
+  <div class="prop-title">Etiquetas de seccion tematica</div>
+  <p class="prop-why">Los videos largos cubren multiples temas. Saber que un clip trata sobre "economia" o "tecnologia" permite al equipo asignar cada clip al canal correcto y priorizar segun la agenda del dia.</p>
+
+  <div class="section-label">Que hacer</div>
+  <ul class="prop-list">
+    <li>Campo tags: string[] generado por la IA (mock inicial)</li>
+    <li>Chips visuales debajo del titulo en cada card</li>
+    <li>Edicion inline: chip "+" para anadir tags manualmente</li>
+    <li>Barra de filtro por tags en vista de proyecto</li>
+  </ul>
+
+  <div class="section-label">Archivos</div>
+  <table class="files">
+    <tr><th>Archivo</th><th>Cambio</th></tr>
+    <tr><td>types.ts</td><td>Anadir tags?: string[]</td></tr>
+    <tr><td>mockData.ts</td><td>Tags mock por clip</td></tr>
+    <tr><td>LibraryScreen.tsx</td><td>Chips + filtro por tags</td></tr>
+  </table>
+  <div class="effort">Esfuerzo: ~3h</div>
+</div>
+
+<!-- 4. Timeline -->
+<div class="prop-block">
+  <div class="prop-num">04</div>
+  <div class="prop-title">Timeline visual del video completo</div>
+  <p class="prop-why">El editor necesita ver de un vistazo como se distribuyen los clips a lo largo del video: huecos, solapamientos, concentracion. Una barra de timeline es el lenguaje visual que ya manejan (Premiere/DaVinci).</p>
+
+  <div class="section-label">Que hacer</div>
+  <ul class="prop-list">
+    <li>Barra horizontal representando la duracion total del video</li>
+    <li>Bloques coloreados posicionados por timecodes (left/width en %)</li>
+    <li>Tooltip on hover: titulo, score, duracion</li>
+    <li>Click en bloque → abre editor del clip</li>
+  </ul>
+
+  <div class="section-label">Archivos</div>
+  <table class="files">
+    <tr><th>Archivo</th><th>Cambio</th></tr>
+    <tr><td>ProjectTimeline.tsx</td><td>Nuevo componente</td></tr>
+    <tr><td>LibraryScreen.tsx</td><td>Integrar timeline en detalle</td></tr>
+  </table>
+  <div class="effort">Esfuerzo: ~2.5h</div>
+</div>
+
+<hr>
+
+<!-- ═══ ROADMAP ═══ -->
+
+<h3>Orden de implementacion</h3>
+
+<div class="roadmap">
+  <div class="roadmap-step">
+    <div class="num">1</div>
+    <h4>Exportar EDL</h4>
+    <p>Conexion con NLE</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="roadmap-step">
+    <div class="num">2</div>
+    <h4>Timeline visual</h4>
+    <p>Vision espacial</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="roadmap-step">
+    <div class="num">3</div>
+    <h4>Etiquetas</h4>
+    <p>Multi-canal</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="roadmap-step">
+    <div class="num">4</div>
+    <h4>Duplicar clip</h4>
+    <p>Multi-plataforma</p>
+  </div>
+</div>
+
+</body>
+</html>

@@ -13,7 +13,23 @@
       "Bash(open:*)",
       "Bash(timeout 10 npm run:*)",
       "Bash(npx vite:*)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(gh repo:*)",
+      "Bash(npm install:*)",
+      "Bash(lsof:*)",
+      "Bash(npm run:*)",
+      "Bash(node:*)",
+      "Bash(kill 45569:*)",
+      "Bash(find:*)",
+      "mcp__plugin_figma_figma__get_metadata",
+      "Bash(done)",
+      "Bash(kill 84284:*)",
+      "mcp__claude_ai_Notion__notion-search",
+      "mcp__claude_ai_Notion__notion-fetch",
+      "mcp__claude_ai_Notion__notion-create-pages",
+      "Bash(kill 71361:*)",
+      "Bash(ps:*)",
+      "Bash(lsof -ti:3000,3001,3002,3003 | xargs kill -9 2>/dev/null; sleep 1 && npm run dev)"
     ]
   }
 }

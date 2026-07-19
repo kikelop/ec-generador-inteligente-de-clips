@@ -19,6 +19,8 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import Snackbar from '@mui/material/Snackbar';
 import Tooltip from '@mui/material/Tooltip';
+import Checkbox from '@mui/material/Checkbox';
+import Paper from '@mui/material/Paper';
 import AddIcon from '@mui/icons-material/Add';
 import VideoFileIcon from '@mui/icons-material/VideoFile';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -157,6 +159,25 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
   // Duplicate menu
   const [dupMenuAnchor, setDupMenuAnchor] = useState<HTMLElement | null>(null);
   const [dupMenuClip, setDupMenuClip] = useState<Clip | null>(null);
+
+  // Multi-select
+  const [selectedClipIds, setSelectedClipIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+
+  const toggleClipSelection = (clipId: string) => {
+    setSelectedClipIds(prev => {
+      const next = new Set(prev);
+      if (next.has(clipId)) next.delete(clipId);
+      else next.add(clipId);
+      return next;
+    });
+  };
+
+  const handleBulkDelete = () => {
+    selectedClipIds.forEach(id => onDeleteClip(id));
+    setSelectedClipIds(new Set());
+    setShowBulkDeleteConfirm(false);
+  };
 
   // Per-clip editing / regeneration / manual clip
   const [paramsDrawerOpen, setParamsDrawerOpen] = useState(false);
@@ -367,7 +388,7 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
         {/* Back button */}
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => { setSelectedProject(null); }}
+          onClick={() => { setSelectedProject(null); setSelectedClipIds(new Set()); }}
           sx={{ mb: 1, color: 'text.primary', fontWeight: 500 }}
         >
           Volver
@@ -454,11 +475,26 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
             return (
               <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={clip.id}>
                 <Card
-                  sx={{ height: '100%', display: 'flex', flexDirection: 'column', cursor: 'pointer', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderColor: 'primary.light' } }}
+                  sx={{
+                    height: '100%', display: 'flex', flexDirection: 'column', cursor: 'pointer',
+                    '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderColor: 'primary.light' },
+                    ...(selectedClipIds.has(clip.id) && { borderColor: 'primary.main', borderWidth: 2 }),
+                  }}
                   onClick={() => onUpdateClip && setClipEditorClip(clip)}
                 >
                   {/* Mini video preview */}
                   <Box sx={{ position: 'relative' }}>
+                    <Checkbox
+                      checked={selectedClipIds.has(clip.id)}
+                      onChange={(e) => { e.stopPropagation(); toggleClipSelection(clip.id); }}
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{
+                        position: 'absolute', top: 4, left: 4, zIndex: 2,
+                        bgcolor: 'rgba(255,255,255,0.8)', borderRadius: 1, p: 0.25,
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.95)' },
+                      }}
+                      size="small"
+                    />
                     <MockVideoPlayer
                       currentTime={clip.startMinutes * 60 + clip.startSeconds}
                       totalDuration={clip.sourceDuration ? parseDuration(clip.sourceDuration) : duration}
@@ -711,6 +747,53 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteConfirm(null)}
         />
+
+        {/* Bulk delete confirmation */}
+        <ConfirmDialog
+          open={showBulkDeleteConfirm}
+          title={`¿Eliminar ${selectedClipIds.size} clip${selectedClipIds.size !== 1 ? 's' : ''}?`}
+          description={`Se eliminarán ${selectedClipIds.size} clip${selectedClipIds.size !== 1 ? 's' : ''} seleccionado${selectedClipIds.size !== 1 ? 's' : ''} de tu biblioteca. Esta acción no se puede deshacer.`}
+          confirmLabel="Eliminar"
+          confirmColor="error"
+          onConfirm={handleBulkDelete}
+          onCancel={() => setShowBulkDeleteConfirm(false)}
+        />
+
+        {/* Bulk selection bar */}
+        {selectedClipIds.size > 0 && (
+          <Paper
+            elevation={6}
+            sx={{
+              position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+              zIndex: 1300, borderRadius: 3, px: 3, py: 1.5,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Typography variant="subtitle2">
+                {selectedClipIds.size} clip{selectedClipIds.size !== 1 ? 's' : ''} seleccionado{selectedClipIds.size !== 1 ? 's' : ''}
+              </Typography>
+              <Button
+                size="small" variant="outlined"
+                onClick={() => setSelectedClipIds(new Set())}
+              >
+                Deseleccionar
+              </Button>
+              <Button
+                size="small" variant="outlined"
+                onClick={() => setSelectedClipIds(new Set(projectClips.map(c => c.id)))}
+              >
+                Seleccionar todos
+              </Button>
+              <Button
+                size="small" variant="contained" color="error"
+                startIcon={<DeleteOutlineIcon />}
+                onClick={() => setShowBulkDeleteConfirm(true)}
+              >
+                Eliminar
+              </Button>
+            </Stack>
+          </Paper>
+        )}
 
         {/* Snackbar for copy feedback */}
         <Snackbar

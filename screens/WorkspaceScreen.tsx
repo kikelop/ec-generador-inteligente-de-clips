@@ -20,6 +20,7 @@ import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import TuneIcon from '@mui/icons-material/Tune';
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DescriptionIcon from '@mui/icons-material/Description';
 import OndemandVideoIcon from '@mui/icons-material/OndemandVideo';
 import TranscriptionModePanel from '../components/TranscriptionModePanel';
@@ -28,6 +29,7 @@ import ManualClipDialog from '../components/ManualClipDialog';
 import CapCutEditor from '../components/CapCutEditor';
 import TranscriptClipCreator from '../components/TranscriptClipCreator';
 import ParamsDrawer from '../components/ParamsDrawer';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { MOCK_TRANSCRIPT } from '../mockData';
 import { Clip, AnalysisParams, WorkspacePhase, WorkspaceMode } from '../types';
 import { parseDuration } from '../utils';
@@ -181,6 +183,7 @@ const WorkspaceScreen: React.FC<WorkspaceScreenProps> = ({
   const [manualInitialTime, setManualInitialTime] = useState<{ startM: number; startS: number } | undefined>();
   const [capCutOpen, setCapCutOpen] = useState(false);
   const [transcriptCreatorOpen, setTranscriptCreatorOpen] = useState(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
 
   const isAnalyzing = phase === 'analyzing' || phase === 'reanalyzing';
   const selectedClips = clips.filter(c => c.selected);
@@ -309,6 +312,15 @@ const WorkspaceScreen: React.FC<WorkspaceScreenProps> = ({
           </Button>
           <Button
             variant="outlined" size="small"
+            startIcon={<DeleteOutlineIcon />}
+            disabled={selectedCount === 0}
+            onClick={() => setShowBulkDeleteConfirm(true)}
+            color="error"
+          >
+            Eliminar
+          </Button>
+          <Button
+            variant="outlined" size="small"
             startIcon={<SaveIcon />}
             disabled={selectedCount === 0 || isSaved}
             onClick={onSave}
@@ -347,6 +359,19 @@ const WorkspaceScreen: React.FC<WorkspaceScreenProps> = ({
         onSave={handleAddManual}
         groups={MOCK_TRANSCRIPT}
         nextNumber={clips.length + 1}
+      />
+      <ConfirmDialog
+        open={showBulkDeleteConfirm}
+        title={`¿Eliminar ${selectedCount} clip${selectedCount !== 1 ? 's' : ''}?`}
+        description={`Se eliminarán ${selectedCount} clip${selectedCount !== 1 ? 's' : ''} seleccionado${selectedCount !== 1 ? 's' : ''} del workspace. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        confirmColor="error"
+        onConfirm={() => {
+          const selectedIds = new Set(selectedClips.map(c => c.id));
+          onClipsChange(clips.filter(c => !selectedIds.has(c.id)));
+          setShowBulkDeleteConfirm(false);
+        }}
+        onCancel={() => setShowBulkDeleteConfirm(false)}
       />
     </Box>
   );

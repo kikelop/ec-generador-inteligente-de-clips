@@ -227,7 +227,7 @@ const ClipEditorDialog: React.FC<ClipEditorDialogProps> = ({
         <Box sx={{ flexGrow: 1, display: 'flex', overflow: 'hidden' }}>
 
           {/* LEFT — Transcript */}
-          <Box sx={{ width: '45%', flexShrink: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ width: '30%', flexShrink: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <DescriptionIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
@@ -374,19 +374,40 @@ const ClipEditorDialog: React.FC<ClipEditorDialogProps> = ({
             </Box>
           </Box>
 
-          {/* RIGHT — Video + controls + range (Premiere-style) */}
+          {/* RIGHT — Dual video + controls + range (Premiere-style) */}
           <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 3, gap: 2, overflowY: 'auto' }}>
 
-            {/* Mock video player with thumbnail */}
-            <MockVideoPlayer
-              currentTime={playhead}
-              totalDuration={totalDuration}
-              clipRange={{ start: range[0], end: range[1] }}
-              onSeek={setPlayhead}
-              readOnly
-              thumbnail={clip.thumbnail}
-              isVertical={clip.isVertical}
-            />
+            {/* Dual video players: Clip + Master */}
+            <Stack direction="row" spacing={2} sx={{ width: '100%' }}>
+              {/* Clip player */}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', mb: 0.5, display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: 1 }}>
+                  Clip
+                </Typography>
+                <MockVideoPlayer
+                  currentTime={playhead}
+                  totalDuration={totalDuration}
+                  clipRange={{ start: range[0], end: range[1] }}
+                  onSeek={setPlayhead}
+                  readOnly
+                  thumbnail={clip.thumbnail}
+                  isVertical={clip.isVertical}
+                />
+              </Box>
+              {/* Master player */}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', mb: 0.5, display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: 1 }}>
+                  Master
+                </Typography>
+                <MockVideoPlayer
+                  currentTime={playhead}
+                  totalDuration={totalDuration}
+                  onSeek={setPlayhead}
+                  thumbnail={clip.thumbnail}
+                  isVertical={clip.isVertical}
+                />
+              </Box>
+            </Stack>
 
             {/* CapCut-style Timeline */}
             <Box sx={{ width: '100%' }}>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -17,6 +17,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import MockVideoPlayer from './MockVideoPlayer';
+import ConfirmDialog from './ConfirmDialog';
 import { Clip } from '../types';
 import { parseDuration } from '../utils';
 
@@ -33,6 +34,8 @@ const fmt = (m: number, s: number) => `${m}:${s.toString().padStart(2, '0')}`;
 const VideoModePanel: React.FC<VideoModePanelProps> = ({
   clips, onClipsChange, totalDuration, videoName,
 }) => {
+  const [deleteConfirm, setDeleteConfirm] = useState<{ clipId: string; title: string } | null>(null);
+
   const handleToggleSelection = (id: string) => {
     onClipsChange(clips.map(c => c.id === id ? { ...c, selected: !c.selected } : c));
   };
@@ -183,7 +186,7 @@ const VideoModePanel: React.FC<VideoModePanelProps> = ({
                   <Tooltip title="Eliminar clip">
                     <IconButton
                       size="small"
-                      onClick={() => onClipsChange(clips.filter(c => c.id !== clip.id))}
+                      onClick={() => setDeleteConfirm({ clipId: clip.id, title: clip.title })}
                       sx={{ alignSelf: 'flex-start', mt: 'auto', color: 'error.light', '&:hover': { color: 'error.main' } }}
                     >
                       <DeleteOutlineIcon sx={{ fontSize: 18 }} />
@@ -195,6 +198,21 @@ const VideoModePanel: React.FC<VideoModePanelProps> = ({
           );
         })}
       </Grid>
+
+      <ConfirmDialog
+        open={!!deleteConfirm}
+        title="¿Eliminar este clip?"
+        description={`Se eliminará "${deleteConfirm?.title ?? ''}" del workspace. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        confirmColor="error"
+        onConfirm={() => {
+          if (deleteConfirm) {
+            onClipsChange(clips.filter(c => c.id !== deleteConfirm.clipId));
+            setDeleteConfirm(null);
+          }
+        }}
+        onCancel={() => setDeleteConfirm(null)}
+      />
     </Box>
   );
 };

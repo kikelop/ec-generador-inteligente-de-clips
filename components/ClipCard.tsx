@@ -19,6 +19,7 @@ import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
+import ConfirmDialog from './ConfirmDialog';
 import { Clip } from '../types';
 
 type ClipCardMode = 'workspace' | 'library';
@@ -42,6 +43,7 @@ const ClipCard: React.FC<ClipCardProps> = ({
   const [editingTimestamp, setEditingTimestamp] = useState<'start' | 'end' | null>(null);
   const [editMinutes, setEditMinutes] = useState(0);
   const [editSeconds, setEditSeconds] = useState(0);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const duration = (clip.endMinutes * 60 + clip.endSeconds) - (clip.startMinutes * 60 + clip.startSeconds);
   const isValid = duration > 0;
@@ -67,72 +69,88 @@ const ClipCard: React.FC<ClipCardProps> = ({
     if (e.key === 'Escape') setEditingTimestamp(null);
   };
 
+  const deleteDialog = onDelete && (
+    <ConfirmDialog
+      open={showDeleteConfirm}
+      title="¿Eliminar este clip?"
+      description={`Se eliminará "${clip.title}". Esta acción no se puede deshacer.`}
+      confirmLabel="Eliminar"
+      confirmColor="error"
+      onConfirm={() => { onDelete(clip.id); setShowDeleteConfirm(false); }}
+      onCancel={() => setShowDeleteConfirm(false)}
+    />
+  );
+
   if (mode === 'library') {
     return (
-      <Card
-        onClick={() => onExpand?.(clip)}
-        sx={{
-          cursor: 'pointer',
-          transition: 'box-shadow 0.2s',
-          '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderColor: 'primary.light' },
-        }}
-      >
-        <CardContent sx={{ pb: '12px !important' }}>
-          <Stack direction="row" spacing={1.5} alignItems="flex-start" mb={1.5}>
-            <Avatar
-              sx={{
-                width: 36, height: 36, fontSize: 13, fontWeight: 700, flexShrink: 0,
-                bgcolor: clip.isManual ? 'warning.light' : 'primary.main',
-                color: clip.isManual ? 'warning.dark' : 'primary.contrastText',
-              }}
-            >
-              {clip.isManual ? 'M' : clip.score}
-            </Avatar>
-            <Box minWidth={0}>
-              <Typography variant="subtitle2" noWrap>{clip.title}</Typography>
-              <Typography variant="caption" color="text.secondary" noWrap display="block">
-                {clip.sourceVideoName ?? '—'}
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={0.5} sx={{ ml: 'auto', flexShrink: 0 }}>
-              {onDownload && (
-                <IconButton
-                  size="small" color="default"
-                  onClick={e => { e.stopPropagation(); onDownload(clip); }}
-                  sx={{ opacity: 0.4, '&:hover': { opacity: 1, color: 'primary.main' } }}
-                >
-                  <DownloadIcon fontSize="small" />
-                </IconButton>
-              )}
-              {onDelete && (
-                <IconButton
-                  size="small" color="default"
-                  onClick={e => { e.stopPropagation(); onDelete(clip.id); }}
-                  sx={{ opacity: 0.4, '&:hover': { opacity: 1, color: 'error.main' } }}
-                >
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              )}
+      <>
+        <Card
+          onClick={() => onExpand?.(clip)}
+          sx={{
+            cursor: 'pointer',
+            transition: 'box-shadow 0.2s',
+            '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderColor: 'primary.light' },
+          }}
+        >
+          <CardContent sx={{ pb: '12px !important' }}>
+            <Stack direction="row" spacing={1.5} alignItems="flex-start" mb={1.5}>
+              <Avatar
+                sx={{
+                  width: 36, height: 36, fontSize: 13, fontWeight: 700, flexShrink: 0,
+                  bgcolor: clip.isManual ? 'warning.light' : 'primary.main',
+                  color: clip.isManual ? 'warning.dark' : 'primary.contrastText',
+                }}
+              >
+                {clip.isManual ? 'M' : clip.score}
+              </Avatar>
+              <Box minWidth={0}>
+                <Typography variant="subtitle2" noWrap>{clip.title}</Typography>
+                <Typography variant="caption" color="text.secondary" noWrap display="block">
+                  {clip.sourceVideoName ?? '—'}
+                </Typography>
+              </Box>
+              <Stack direction="row" spacing={0.5} sx={{ ml: 'auto', flexShrink: 0 }}>
+                {onDownload && (
+                  <IconButton
+                    size="small" color="default"
+                    onClick={e => { e.stopPropagation(); onDownload(clip); }}
+                    sx={{ opacity: 0.4, '&:hover': { opacity: 1, color: 'primary.main' } }}
+                  >
+                    <DownloadIcon fontSize="small" />
+                  </IconButton>
+                )}
+                {onDelete && (
+                  <IconButton
+                    size="small" color="default"
+                    onClick={e => { e.stopPropagation(); setShowDeleteConfirm(true); }}
+                    sx={{ opacity: 0.4, '&:hover': { opacity: 1, color: 'error.main' } }}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                )}
+              </Stack>
             </Stack>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" fontStyle="italic"
-            sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', mb: 1.5 }}
-          >
-            "{clip.hook}"
-          </Typography>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography variant="caption" color="text.disabled">
-              {fmt(clip.startMinutes, clip.startSeconds)} — {fmt(clip.endMinutes, clip.endSeconds)}
+            <Typography variant="body2" color="text.secondary" fontStyle="italic"
+              sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', mb: 1.5 }}
+            >
+              "{clip.hook}"
             </Typography>
-            <Chip label={clip.category} size="small" variant="outlined" />
-          </Stack>
-        </CardContent>
-      </Card>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Typography variant="caption" color="text.disabled">
+                {fmt(clip.startMinutes, clip.startSeconds)} — {fmt(clip.endMinutes, clip.endSeconds)}
+              </Typography>
+              <Chip label={clip.category} size="small" variant="outlined" />
+            </Stack>
+          </CardContent>
+        </Card>
+        {deleteDialog}
+      </>
     );
   }
 
   // Workspace mode
   return (
+    <>
     <Card
       variant="outlined"
       sx={{
@@ -172,7 +190,7 @@ const ClipCard: React.FC<ClipCardProps> = ({
           )}
           {clip.isManual && <Chip size="small" label="Manual" color="warning" variant="outlined" />}
           {onDelete && (
-            <IconButton size="small" onClick={() => onDelete(clip.id)}
+            <IconButton size="small" onClick={() => setShowDeleteConfirm(true)}
               sx={{ color: 'error.light', '&:hover': { color: 'error.main' } }}>
               <DeleteIcon fontSize="small" />
             </IconButton>
@@ -289,6 +307,8 @@ const ClipCard: React.FC<ClipCardProps> = ({
         )}
       </CardContent>
     </Card>
+    {deleteDialog}
+    </>
   );
 };
 

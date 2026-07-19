@@ -1,60 +1,109 @@
-# 4 Mejoras de producto para equipos de video (El Confidencial)
+# Mejoras de producto — AI Clip Master V2 (El Confidencial)
 
 ## Contexto
-El producto actual (AI Clip Master V2) permite subir un video/audio, analizar con IA para detectar clips virales, editarlos y descargar copy para publicar. Estas mejoras apuntan a cubrir necesidades reales de equipos de redaccion y social media en medios como El Confidencial.
+El producto actual (AI Clip Master V2) permite subir un video/audio, analizar con IA para detectar clips virales y revisar los momentos sugeridos con sus timecodes, copy y score. El usuario principal es el equipo de video, que decide que clips cortar y luego lleva esos momentos a su herramienta de edicion (Premiere, DaVinci, etc.).
 
 ---
 
-## 1. Notas internas por clip (comentarios de equipo)
+# Mejoras ya implementadas
+
+## Migración completa de Tailwind CDN a MUI sx prop
+- Todos los componentes usan el sistema de estilos de MUI en lugar de clases Tailwind
+- Theme unificado con tokens de color dark/light
+
+## Copy para publicar en cada clip
+- Campos `suggestedCaption`, `suggestedHashtags`, `suggestedCTA` en cada clip
+- Seccion desplegable "Copy para publicar" en las cards del detalle de proyecto
+- Botones de copiar individual (caption, hashtags, CTA) y "Copiar todo"
+
+## Editor de clip con video + transcripcion
+- Layout a dos columnas: transcripcion a la izquierda, video mock + timeline a la derecha
+- Timeline estilo CapCut con handles arrastrables para ajustar inicio/fin
+- Busqueda en transcripcion con highlight y contador de coincidencias
+- Click en palabras del transcript para ajustar puntos de corte
+
+## Creador de clip manual (CapCut Editor)
+- Editor fullscreen para crear clips desde cero con el mismo layout
+- Seleccion de rango via transcript o timeline
+
+## Slider de duracion unificado
+- Control de rango min-max en un solo slider en UploadDialog y ParamsDrawer
+- `avgDuration` calculado automaticamente desde presets de plataforma
+
+## Sistema de biblioteca con carpetas
+- Proyectos agrupados por video fuente
+- Carpetas para organizar proyectos
+- Renombrado inline de proyectos, clips y carpetas
+- Filtros por fecha, busqueda y categoria
+
+---
+
+# 4 Mejoras propuestas (siguiente iteracion)
+
+Apuntan a acelerar el flujo de decision del equipo de video y la conexion con su herramienta de edicion (NLE).
+
+---
+
+## 1. Exportar EDL para Premiere / DaVinci
 
 ### Por que
-En un flujo editorial real, el periodista que genera los clips necesita dejar indicaciones al editor ("este clip necesita subtitulos", "cortar los primeros 2 segundos de muletilla", "prioridad alta para la home"). Actualmente no hay forma de anotar clips.
+El equipo de video decide los clips en esta herramienta pero el montaje lo hace en Premiere o DaVinci. Actualmente no hay forma de llevar esos timecodes al NLE de forma directa. Un archivo EDL (Edit Decision List) es el formato estandar que todos los editores de video saben importar: los clips aparecen como marcadores sobre el timeline del video original con titulo y timecodes.
 
 ### Que hacer
-- Campo `notes?: string` en `Clip` (`types.ts`)
-- En las cards de clip del detalle de proyecto: icono de nota (`StickyNote2` de MUI) que al hacer click despliega un `TextField` multiline inline
-- Badge numerico si hay nota (para saber de un vistazo que clips tienen anotaciones)
-- En el `ClipEditorDialog.tsx`: seccion de notas debajo del copy para publicar
-- Las notas se incluiran en el export CSV/JSON (ver mejora 2)
+- Boton **"Exportar EDL"** en la vista de detalle de proyecto (junto a "Regenerar nuevos clips")
+- Genera un archivo `.edl` (CMX 3600) con una entrada por clip, incluyendo timecodes de inicio/fin y titulo como comentario
+- El editor importa el EDL en Premiere (File → Import) o DaVinci (File → Import EDL) y los clips aparecen como cortes en el timeline
+
+### Formato EDL (CMX 3600)
+```
+TITLE: Masterclass_Finanzas_2025
+FCM: NON-DROP FRAME
+
+001  AX       V     C        00:02:15:00 00:03:45:00 00:02:15:00 00:03:45:00
+* FROM CLIP NAME: El secreto del exito en marketing digital
+* COMMENT: Score 9.4 | Educativo
+
+002  AX       V     C        00:10:45:00 00:12:10:00 00:10:45:00 00:12:10:00
+* FROM CLIP NAME: Anecdota del primer cliente
+* COMMENT: Score 8.8 | Storytelling
+```
 
 ### Archivos a tocar
 | Archivo | Cambio |
 |---|---|
-| `types.ts` | Anadir `notes?: string` a `Clip` |
-| `screens/LibraryScreen.tsx` | Icono nota + TextField expandible en las cards del detalle de proyecto, pasar handler de cambio |
-| `components/ClipEditorDialog.tsx` | Seccion de notas en el panel derecho, debajo de los controles de tiempo |
-| `App.tsx` | El handler `handleUpdateClip` ya cubre esto (actualiza clip completo) |
+| `utils.ts` | Funcion `generateEDL(clips: Clip[], projectName: string): string` |
+| `screens/LibraryScreen.tsx` | Boton de export EDL en la barra de acciones del detalle de proyecto |
 
 ### Esfuerzo estimado: ~2h
 
 ---
 
-## 2. Exportar proyecto completo (CSV / JSON)
+## 2. Duplicar clip y adaptar a otra plataforma
 
 ### Por que
-Un equipo de redaccion necesita compartir los clips seleccionados con editores, social media managers y produccion. Actualmente solo se puede copiar el copy clip por clip o descargar metadatos individuales en `.txt`. Un export masivo ahorra tiempo y permite integrarse con herramientas como hojas de calculo o CMS internos.
+El equipo de video a menudo necesita publicar el mismo momento en varias plataformas con cortes ligeramente distintos: un clip de 60s para LinkedIn se recorta a 30s para TikTok. Actualmente hay que crear un clip manual desde cero para cada plataforma. Duplicar y adaptar ahorra mucho tiempo.
 
 ### Que hacer
-- Boton **"Exportar proyecto"** en la vista de detalle de proyecto (`LibraryScreen.tsx`, junto a "Regenerar nuevos clips")
-- Menu con dos opciones: CSV y JSON
-- CSV con columnas: `#, Titulo, Inicio, Fin, Duracion, Score, Caption, Hashtags, CTA, Notas`
-- JSON con toda la data estructurada del array de clips
-- Funcion utilitaria `exportClipsToCSV(clips: Clip[]): string` en `utils.ts`
+- Boton **"Duplicar para otra plataforma"** en cada clip card (icono `ContentCopy` + menu de plataforma)
+- Al duplicar: crea una copia del clip con la plataforma seleccionada, ajustando automaticamente los limites de duracion recomendados (ej: si el clip de LinkedIn dura 65s y se duplica para TikTok, sugiere recortar a 30-45s)
+- El clip duplicado se marca como `isManual` y se abre directamente en el editor para ajustar el corte
+- Indicador visual de "familia de clips" (clips que comparten el mismo origen se agrupan sutilmente)
 
 ### Archivos a tocar
 | Archivo | Cambio |
 |---|---|
-| `utils.ts` | Funciones `exportClipsToCSV()` y `exportClipsToJSON()` |
-| `screens/LibraryScreen.tsx` | Boton de export con Menu (CSV/JSON) en la barra de acciones del detalle de proyecto |
+| `types.ts` | Anadir `duplicatedFrom?: string` a `Clip` (referencia al clip original) |
+| `screens/LibraryScreen.tsx` | Boton duplicar en card, menu de plataforma, logica de creacion |
+| `App.tsx` | Handler para duplicar clip (variante de `handleAddManualClip`) |
 
-### Esfuerzo estimado: ~2h
+### Esfuerzo estimado: ~2.5h
 
 ---
 
 ## 3. Etiquetas de seccion tematica por clip
 
 ### Por que
-En medios como El Confidencial, los videos largos (entrevistas, debates, programas) cubren multiples temas. Saber que un clip trata sobre "economia", "politica exterior" o "tecnologia" permite al equipo de social media asignar rapidamente cada clip al canal o cuenta correcta.
+En medios como El Confidencial, los videos largos (entrevistas, debates, programas) cubren multiples temas. Saber que un clip trata sobre "economia", "politica exterior" o "tecnologia" permite al equipo de video asignar rapidamente cada clip al canal o cuenta correcta y priorizar segun la agenda informativa del dia.
 
 ### Que hacer
 - Anadir campo `tags: string[]` al tipo `Clip` en `types.ts`
@@ -78,7 +127,7 @@ En medios como El Confidencial, los videos largos (entrevistas, debates, program
 ## 4. Vista de timeline visual del video completo
 
 ### Por que
-Actualmente los clips se ven como una lista/grid. Un editor de video necesita entender rapidamente como se distribuyen los clips a lo largo del video original: hay huecos? se solapan? se concentran al inicio? Una barra de timeline proporciona esta vision de un vistazo.
+Actualmente los clips se ven como una lista/grid. Un editor de video necesita entender rapidamente como se distribuyen los clips a lo largo del video original: hay huecos? se solapan? se concentran al inicio? Una barra de timeline proporciona esta vision de un vistazo y es un lenguaje visual que los equipos de video ya manejan (similar a Premiere/DaVinci).
 
 ### Que hacer
 - Componente `ProjectTimeline` que muestra una barra horizontal representando la duracion total del video
@@ -101,15 +150,15 @@ Actualmente los clips se ven como una lista/grid. Un editor de video necesita en
 
 | # | Mejora | Razon |
 |---|---|---|
-| 1 | Notas internas | Mas rapido, desbloquea flujo editorial basico |
-| 2 | Exportar proyecto | Alto impacto inmediato, depende de notas para incluirlas |
-| 3 | Etiquetas tematicas | Organizacion a escala |
-| 4 | Timeline visual | Mejora visual significativa, independiente |
+| 1 | Exportar EDL | Conecta la herramienta con el flujo real del equipo de video |
+| 2 | Timeline visual | Complementa el EDL con vision espacial de los clips |
+| 3 | Etiquetas tematicas | Organizacion para distribucion multi-canal |
+| 4 | Duplicar a plataforma | Ahorro de tiempo en multi-plataforma |
 
 ## Verificacion post-implementacion
 1. `npx tsc --noEmit` limpio despues de cada feature
 2. Visual en localhost:3000:
-   - Notas se guardan y persisten en la sesion, visibles en cards y editor
-   - Export descarga archivo CSV/JSON con datos correctos (incluyendo notas)
-   - Tags visibles en clips, editables inline, filtrables por chip
+   - Export EDL descarga archivo valido importable en Premiere/DaVinci
    - Timeline muestra bloques posicionados correctamente con tooltips
+   - Tags visibles en clips, editables inline, filtrables por chip
+   - Duplicar clip abre el editor con la nueva plataforma y duracion ajustada

@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
-import Slider from '@mui/material/Slider';
 import Dialog from '@mui/material/Dialog';
 import Chip from '@mui/material/Chip';
 import Avatar from '@mui/material/Avatar';
@@ -13,14 +12,14 @@ import Tooltip from '@mui/material/Tooltip';
 import InputAdornment from '@mui/material/InputAdornment';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
-import Replay5Icon from '@mui/icons-material/Replay5';
-import Forward5Icon from '@mui/icons-material/Forward5';
+import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
+import SkipNextIcon from '@mui/icons-material/SkipNext';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
-import MovieIcon from '@mui/icons-material/Movie';
 import EditIcon from '@mui/icons-material/Edit';
 import DescriptionIcon from '@mui/icons-material/Description';
 import SearchIcon from '@mui/icons-material/Search';
+import MockVideoPlayer from './MockVideoPlayer';
 import { Clip, TranscriptGroup } from '../types';
 import { formatDuration } from '../utils';
 
@@ -50,7 +49,9 @@ const CapCutEditor: React.FC<CapCutEditorProps> = ({
   const [playing, setPlaying] = useState(false);
   const [search, setSearch] = useState('');
   const [selectionMode, setSelectionMode] = useState<'start' | 'end' | null>(null);
+  const [dragging, setDragging] = useState<'start' | 'end' | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
 
   const searchMatchCount = useMemo(() => {
     if (!search.trim()) return 0;
@@ -77,14 +78,40 @@ const CapCutEditor: React.FC<CapCutEditorProps> = ({
     }
   }, [open]);
 
+  // Drag handlers for timeline handles
+  const handleTimelineDrag = useCallback((e: MouseEvent) => {
+    if (!dragging || !timelineRef.current) return;
+    const rect = timelineRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+    const time = Math.round((x / rect.width) * totalDuration);
+    setRange(prev => {
+      if (dragging === 'start') {
+        const clamped = Math.max(0, Math.min(time, prev[1] - 1));
+        return [clamped, prev[1]];
+      } else {
+        const clamped = Math.min(totalDuration, Math.max(time, prev[0] + 1));
+        return [prev[0], clamped];
+      }
+    });
+  }, [dragging, totalDuration]);
+
+  const handleTimelineDragEnd = useCallback(() => {
+    setDragging(null);
+  }, []);
+
+  useEffect(() => {
+    if (dragging) {
+      window.addEventListener('mousemove', handleTimelineDrag);
+      window.addEventListener('mouseup', handleTimelineDragEnd);
+      return () => {
+        window.removeEventListener('mousemove', handleTimelineDrag);
+        window.removeEventListener('mouseup', handleTimelineDragEnd);
+      };
+    }
+  }, [dragging, handleTimelineDrag, handleTimelineDragEnd]);
+
   const clipDuration = range[1] - range[0];
   const isValid = clipDuration > 0;
-
-  const handleRangeChange = (_: Event, value: number | number[]) => {
-    const v = value as [number, number];
-    setRange(v);
-    setPlayhead(v[0]);
-  };
 
   const handleSave = () => {
     const startM = Math.floor(range[0] / 60);
@@ -197,7 +224,7 @@ const CapCutEditor: React.FC<CapCutEditorProps> = ({
         <Box sx={{ flexGrow: 1, display: 'flex', overflow: 'hidden' }}>
 
           {/* LEFT — Transcript */}
-          <Box sx={{ width: '45%', flexShrink: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ width: '30%', flexShrink: 0, display: 'flex', flexDirection: 'column', borderRight: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <DescriptionIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
@@ -344,60 +371,364 @@ const CapCutEditor: React.FC<CapCutEditorProps> = ({
             </Box>
           </Box>
 
-          {/* RIGHT — Video + controls + range */}
+          {/* RIGHT — Dual video + controls + range (Premiere-style) */}
           <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 3, gap: 2, overflowY: 'auto' }}>
-            <Box
-              sx={{
-                width: '100%', aspectRatio: '16/9', bgcolor: 'grey.100', borderRadius: 2,
-                border: '1px solid', borderColor: 'divider',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                position: 'relative', overflow: 'hidden',
-              }}
-            >
-              <MovieIcon sx={{ fontSize: 40, color: 'grey.400', mb: 0.5 }} />
-              <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.7rem' }}>Vista previa no disponible</Typography>
-              <Box sx={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', bgcolor: 'rgba(0,0,0,0.6)', px: 1.5, py: 0.25, borderRadius: 1 }}>
-                <Typography variant="caption" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'white' }}>
-                  {formatDuration(playhead)} / {formatDuration(totalDuration)}
-                </Typography>
-              </Box>
-            </Box>
 
-            <Stack direction="row" spacing={1} alignItems="center" justifyContent="center">
-              <IconButton onClick={() => setPlayhead(Math.max(0, playhead - 5))} size="small">
-                <Replay5Icon fontSize="small" />
-              </IconButton>
-              <IconButton
-                onClick={() => setPlaying(p => !p)}
-                sx={{ color: 'white', bgcolor: 'primary.main', width: 38, height: 38, '&:hover': { bgcolor: 'primary.dark' } }}
-              >
-                {playing ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
-              </IconButton>
-              <IconButton onClick={() => setPlayhead(Math.min(totalDuration, playhead + 5))} size="small">
-                <Forward5Icon fontSize="small" />
-              </IconButton>
-              <Chip
-                label={isValid ? `${Math.round(clipDuration)}s` : 'Inválido'}
-                size="small"
-                color={isValid ? 'success' : 'error'}
-                variant="outlined"
-                sx={{ ml: 1, fontWeight: 600 }}
-              />
+            {/* Dual video players: Clip + Master */}
+            <Stack direction="row" spacing={2} sx={{ width: '100%' }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main', mb: 0.5, display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: 1 }}>
+                  Clip
+                </Typography>
+                <MockVideoPlayer
+                  currentTime={playhead}
+                  totalDuration={totalDuration}
+                  clipRange={{ start: range[0], end: range[1] }}
+                  onSeek={setPlayhead}
+                  readOnly
+                />
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', mb: 0.5, display: 'block', textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: 1 }}>
+                  Master
+                </Typography>
+                <MockVideoPlayer
+                  currentTime={playhead}
+                  totalDuration={totalDuration}
+                  onSeek={setPlayhead}
+                />
+              </Box>
             </Stack>
 
-            <Box sx={{ px: 0.5 }}>
-              <Slider
-                value={range} onChange={handleRangeChange} min={0} max={totalDuration} step={1}
-                valueLabelDisplay="auto" valueLabelFormat={formatDuration}
-              />
+            {/* CapCut-style Timeline */}
+            <Box sx={{ width: '100%' }}>
+              {/* Ruler with ticks */}
+              <Box sx={{ position: 'relative', height: 20, mb: 0.25 }}>
+                {Array.from({ length: 11 }).map((_, i) => {
+                  const pct = (i / 10) * 100;
+                  const time = Math.round((i / 10) * totalDuration);
+                  return (
+                    <Box key={i} sx={{ position: 'absolute', left: `${pct}%`, top: 0, transform: 'translateX(-50%)' }}>
+                      <Box sx={{ width: 1, height: i % 5 === 0 ? 10 : 6, bgcolor: 'rgba(0,0,0,0.1)', mx: 'auto' }} />
+                      {i % 2 === 0 && (
+                        <Typography sx={{ color: 'grey.500', fontSize: '0.5rem', fontVariantNumeric: 'tabular-nums', textAlign: 'center', mt: 0.15, lineHeight: 1 }}>
+                          {formatDuration(time)}
+                        </Typography>
+                      )}
+                    </Box>
+                  );
+                })}
+              </Box>
+
+              {/* Track container */}
+              <Box
+                ref={timelineRef}
+                onClick={(e) => {
+                  if (dragging) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - rect.left;
+                  const time = Math.round((x / rect.width) * totalDuration);
+                  setPlayhead(Math.max(0, Math.min(totalDuration, time)));
+                }}
+                sx={{
+                  position: 'relative',
+                  width: '100%',
+                  height: 72,
+                  bgcolor: '#f0f0f5',
+                  borderRadius: 2,
+                  cursor: dragging ? (dragging === 'start' ? 'w-resize' : 'e-resize') : 'pointer',
+                  overflow: 'visible',
+                  userSelect: 'none',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                {/* Subtle grid lines */}
+                {Array.from({ length: 40 }).map((_, i) => (
+                  <Box
+                    key={i}
+                    sx={{
+                      position: 'absolute',
+                      left: `${(i / 40) * 100}%`,
+                      top: 0,
+                      bottom: 0,
+                      width: 1,
+                      bgcolor: i % 4 === 0 ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.02)',
+                    }}
+                  />
+                ))}
+
+                {/* Clip block */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 4,
+                    bottom: 4,
+                    left: `${(range[0] / totalDuration) * 100}%`,
+                    width: `${((range[1] - range[0]) / totalDuration) * 100}%`,
+                    display: 'flex',
+                    alignItems: 'stretch',
+                    minWidth: 32,
+                    zIndex: 1,
+                  }}
+                >
+                  {/* Left handle */}
+                  <Box
+                    onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setDragging('start'); }}
+                    sx={{
+                      width: 14,
+                      flexShrink: 0,
+                      bgcolor: dragging === 'start' ? 'primary.light' : 'primary.main',
+                      borderRadius: '8px 0 0 8px',
+                      cursor: 'w-resize',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'background-color 0.15s, box-shadow 0.15s',
+                      '&:hover': { bgcolor: 'primary.light', boxShadow: '0 0 8px rgba(0,0,0,0.15)' },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', gap: '2px' }}>
+                      <Box sx={{ width: 2, height: 20, bgcolor: 'rgba(255,255,255,0.6)', borderRadius: 1 }} />
+                      <Box sx={{ width: 2, height: 20, bgcolor: 'rgba(255,255,255,0.6)', borderRadius: 1 }} />
+                    </Box>
+                  </Box>
+
+                  {/* Clip body */}
+                  <Box
+                    sx={{
+                      flexGrow: 1,
+                      position: 'relative',
+                      overflow: 'hidden',
+                      borderTop: '3px solid',
+                      borderBottom: '3px solid',
+                      borderColor: 'primary.main',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: 'linear-gradient(90deg, #5c3d99 0%, #7c5cbf 25%, #6a4fb0 50%, #7c5cbf 75%, #5c3d99 100%)',
+                        opacity: 0.15,
+                      }}
+                    />
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <Box
+                        key={i}
+                        sx={{
+                          position: 'absolute',
+                          left: `${((i + 1) / 13) * 100}%`,
+                          top: 0,
+                          bottom: 0,
+                          width: 1,
+                          bgcolor: 'rgba(0,0,0,0.08)',
+                        }}
+                      />
+                    ))}
+                    <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Typography
+                        sx={{
+                          color: 'text.primary',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          fontVariantNumeric: 'tabular-nums',
+                          letterSpacing: 0.5,
+                        }}
+                      >
+                        {formatDuration(range[0])} — {formatDuration(range[1])}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  {/* Right handle */}
+                  <Box
+                    onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setDragging('end'); }}
+                    sx={{
+                      width: 14,
+                      flexShrink: 0,
+                      bgcolor: dragging === 'end' ? 'primary.light' : 'primary.main',
+                      borderRadius: '0 8px 8px 0',
+                      cursor: 'e-resize',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'background-color 0.15s, box-shadow 0.15s',
+                      '&:hover': { bgcolor: 'primary.light', boxShadow: '0 0 8px rgba(0,0,0,0.15)' },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', gap: '2px' }}>
+                      <Box sx={{ width: 2, height: 20, bgcolor: 'rgba(255,255,255,0.6)', borderRadius: 1 }} />
+                      <Box sx={{ width: 2, height: 20, bgcolor: 'rgba(255,255,255,0.6)', borderRadius: 1 }} />
+                    </Box>
+                  </Box>
+                </Box>
+
+                {/* Playhead */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: -8,
+                    bottom: -6,
+                    left: `${(playhead / totalDuration) * 100}%`,
+                    width: 2,
+                    bgcolor: '#ff5252',
+                    zIndex: 3,
+                    pointerEvents: 'none',
+                    '&::before': {
+                      content: '""',
+                      position: 'absolute',
+                      top: 0,
+                      left: -5,
+                      width: 0,
+                      height: 0,
+                      borderLeft: '6px solid transparent',
+                      borderRight: '6px solid transparent',
+                      borderTop: '8px solid #ff5252',
+                    },
+                  }}
+                />
+              </Box>
+
+              {/* Info row below track */}
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 0.75, px: 0.5 }}>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700, fontSize: '0.7rem', fontVariantNumeric: 'tabular-nums' }}>
+                  IN {formatDuration(range[0])}
+                </Typography>
+                <Chip
+                  label={isValid ? `Duración: ${formatDuration(clipDuration)}` : 'Inválido'}
+                  size="small"
+                  color={isValid ? 'default' : 'error'}
+                  sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                />
+                <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 700, fontSize: '0.7rem', fontVariantNumeric: 'tabular-nums' }}>
+                  OUT {formatDuration(range[1])}
+                </Typography>
+              </Stack>
             </Box>
-            <Stack direction="row" justifyContent="space-between" sx={{ px: 0.5 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                Inicio: <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{formatDuration(range[0])}</Box>
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                Fin: <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{formatDuration(range[1])}</Box>
-              </Typography>
+
+            {/* Transport controls */}
+            <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
+              <Tooltip title="Ir al inicio">
+                <IconButton onClick={() => setPlayhead(range[0])} size="medium" sx={{ color: 'text.secondary' }}>
+                  <SkipPreviousIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="-5s">
+                <IconButton onClick={() => setPlayhead(Math.max(0, playhead - 5))} size="medium" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.7rem' }}>-5s</Typography>
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="-1s">
+                <IconButton onClick={() => setPlayhead(Math.max(0, playhead - 1))} size="medium" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.7rem' }}>-1s</Typography>
+                </IconButton>
+              </Tooltip>
+              <IconButton
+                onClick={() => setPlaying(p => !p)}
+                sx={{
+                  color: 'white', bgcolor: 'primary.main',
+                  width: 48, height: 48,
+                  '&:hover': { bgcolor: 'primary.dark' },
+                  mx: 1,
+                }}
+              >
+                {playing ? <PauseIcon /> : <PlayArrowIcon />}
+              </IconButton>
+              <Tooltip title="+1s">
+                <IconButton onClick={() => setPlayhead(Math.min(totalDuration, playhead + 1))} size="medium" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.7rem' }}>+1s</Typography>
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="+5s">
+                <IconButton onClick={() => setPlayhead(Math.min(totalDuration, playhead + 5))} size="medium" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.7rem' }}>+5s</Typography>
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Ir al fin">
+                <IconButton onClick={() => setPlayhead(range[1])} size="medium" sx={{ color: 'text.secondary' }}>
+                  <SkipNextIcon />
+                </IconButton>
+              </Tooltip>
+            </Stack>
+
+            {/* Precise time inputs: Inicio / Fin */}
+            <Stack direction="row" spacing={3} justifyContent="center" alignItems="flex-start">
+              <Box>
+                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700, mb: 0.5, display: 'block', textAlign: 'center' }}>
+                  INICIO
+                </Typography>
+                <Stack direction="row" alignItems="center" spacing={0.5}>
+                  <TextField
+                    size="small"
+                    value={String(Math.floor(range[0] / 60)).padStart(2, '0')}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 0;
+                      const clamped = Math.max(0, Math.min(99, val));
+                      const newStart = clamped * 60 + (range[0] % 60);
+                      if (newStart < range[1]) setRange([newStart, range[1]]);
+                    }}
+                    slotProps={{ input: { sx: { textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 16 } } }}
+                    sx={{ width: 52, '& .MuiOutlinedInput-root': { bgcolor: 'grey.50' } }}
+                  />
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary' }}>:</Typography>
+                  <TextField
+                    size="small"
+                    value={String(Math.round(range[0] % 60)).padStart(2, '0')}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 0;
+                      const clamped = Math.max(0, Math.min(59, val));
+                      const newStart = Math.floor(range[0] / 60) * 60 + clamped;
+                      if (newStart < range[1]) setRange([newStart, range[1]]);
+                    }}
+                    slotProps={{ input: { sx: { textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 16 } } }}
+                    sx={{ width: 52, '& .MuiOutlinedInput-root': { bgcolor: 'grey.50' } }}
+                  />
+                </Stack>
+              </Box>
+
+              <Box sx={{ pt: 3 }}>
+                <Chip
+                  label={isValid ? formatDuration(clipDuration) : 'Inválido'}
+                  size="small"
+                  color={isValid ? 'primary' : 'error'}
+                  variant="outlined"
+                  sx={{ fontWeight: 700, fontSize: '0.8rem', px: 1 }}
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 700, mb: 0.5, display: 'block', textAlign: 'center' }}>
+                  FIN
+                </Typography>
+                <Stack direction="row" alignItems="center" spacing={0.5}>
+                  <TextField
+                    size="small"
+                    value={String(Math.floor(range[1] / 60)).padStart(2, '0')}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 0;
+                      const clamped = Math.max(0, Math.min(99, val));
+                      const newEnd = clamped * 60 + (range[1] % 60);
+                      if (newEnd > range[0] && newEnd <= totalDuration) setRange([range[0], newEnd]);
+                    }}
+                    slotProps={{ input: { sx: { textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 16 } } }}
+                    sx={{ width: 52, '& .MuiOutlinedInput-root': { bgcolor: 'grey.50' } }}
+                  />
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.secondary' }}>:</Typography>
+                  <TextField
+                    size="small"
+                    value={String(Math.round(range[1] % 60)).padStart(2, '0')}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 0;
+                      const clamped = Math.max(0, Math.min(59, val));
+                      const newEnd = Math.floor(range[1] / 60) * 60 + clamped;
+                      if (newEnd > range[0] && newEnd <= totalDuration) setRange([range[0], newEnd]);
+                    }}
+                    slotProps={{ input: { sx: { textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 16 } } }}
+                    sx={{ width: 52, '& .MuiOutlinedInput-root': { bgcolor: 'grey.50' } }}
+                  />
+                </Stack>
+              </Box>
             </Stack>
 
             <Box sx={{ flexGrow: 1 }} />
